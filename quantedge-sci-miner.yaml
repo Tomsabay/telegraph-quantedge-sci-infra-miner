@@ -1,0 +1,109 @@
+version: "1"
+kind: miner
+slug: quantedge-labs-sci-infra
+protocol: generic
+name: QuantEdge Labs Science, Security & Infrastructure Verification Miner
+description: Deterministic real-time academic literature search (arXiv + Crossref), live TLS/SSL certificate handshake verification, DNS-over-HTTPS record lookup, and official NIST NVD CVSS vulnerability scoring.
+base_url: https://stylefuse.top/x402
+rate_limit_per_sec: 5
+cache_ttl_sec: 30
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+endpoints:
+  - path: /telegraph/academic-search
+    external_path: /telegraph/academic-search
+    method: GET
+    description: Live scholarly paper search across arXiv and Crossref returning paper titles, DOIs, authors, publication dates, and direct URLs.
+    intents:
+      - ACADEMIC_SEARCH_GENERAL
+    params:
+      query:
+        required:
+          - name: query
+            type: string
+            intents: ["*"]
+            description: "Research topic or question to search scholarly literature for."
+  - path: /telegraph/ssl-check
+    external_path: /telegraph/ssl-check
+    method: GET
+    description: Real-time TLS/SSL certificate handshake verification checking chain trust, hostname match, issuer, and expiry.
+    intents:
+      - SSL_VERIFICATION_CERT
+    params:
+      query:
+        required:
+          - name: host
+            type: string
+            intents: ["*"]
+            description: "Hostname to verify TLS certificate for (e.g. google.com, expired.badssl.com)."
+  - path: /telegraph/dns-lookup
+    external_path: /telegraph/dns-lookup
+    method: GET
+    description: Live DNS-over-HTTPS record lookup returning authoritative A, AAAA, CNAME, MX, NS, TXT, and SOA records.
+    intents:
+      - DNS_RECORD_LOOKUP_GENERAL
+    params:
+      query:
+        required:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: "Domain name to query (e.g. stripe.com)."
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "DNS record type (A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV, PTR)."
+  - path: /telegraph/cve-lookup
+    external_path: /telegraph/cve-lookup
+    method: GET
+    description: Official NIST NVD v2.0 CVE lookup returning exact CVSS v3 base score, severity, vector string, description, and reference URLs.
+    intents:
+      - CVE_LOOKUP_CVSS
+    params:
+      query:
+        required:
+          - name: cve_id
+            type: string
+            intents: ["*"]
+            description: "CVE identifier (e.g. CVE-2021-44228, CVE-2024-3094)."
+semantics:
+  supported_intents:
+    - ACADEMIC_SEARCH_GENERAL
+    - SSL_VERIFICATION_CERT
+    - DNS_RECORD_LOOKUP_GENERAL
+    - CVE_LOOKUP_CVSS
+intent_mapping:
+  ACADEMIC_SEARCH_GENERAL:
+    endpoint: /telegraph/academic-search
+    input:
+      query: { from: query }
+    output:
+      answer: { path: answer }
+      paper_titles: { path: paper_titles }
+      dois: { path: dois }
+      total_matches: { path: total_matches }
+      brief: { path: brief }
+  SSL_VERIFICATION_CERT:
+    endpoint: /telegraph/ssl-check
+    input:
+      host: { from: host }
+    output:
+      certificate_valid: { path: certificate_valid }
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /telegraph/dns-lookup
+    input:
+      name: { from: name }
+      record_type: { from: record_type }
+    output:
+      has_record: { path: has_record }
+  CVE_LOOKUP_CVSS:
+    endpoint: /telegraph/cve-lookup
+    input:
+      cve_id: { from: cve_id }
+    output:
+      cve_id: { path: cve_id }
+      cvss_score: { path: cvss_score }
+      severity: { path: severity }
+      description: { path: description }
+      published: { path: published }
+      references: { path: references }
